@@ -334,10 +334,11 @@ async def server_metrics(request: Request) -> Response:
 @app.get("/mcp")
 async def mcp_get(request: Request):
     accept = request.headers.get("accept", "")
-    if "text/event-stream" in accept:
-        return await sse_legacy(request)
-    if "text/html" in accept:
+    if "text/html" in accept and "text/event-stream" not in accept:
         return await health_check(request)
+    # This server never pushes server-initiated messages, so it offers no GET stream.
+    # Per the MCP Streamable HTTP spec, answer 405 so clients stop listening.
+    # Returning a short SSE stream here made clients reconnect in a tight loop forever.
     return Response(status_code=405, headers={"Allow": "POST, OPTIONS"})
 
 
